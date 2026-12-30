@@ -1,0 +1,76 @@
+maintainer="Ingo Reitz <9l@9lo.re>"
+pkgname=device-google-raven
+pkgdesc="Google Pixel 6 Pro"
+pkgver=6
+pkgrel=2
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	android-tools
+	linux-postmarketos-gs101
+	postmarketos-base
+	soc-google-gs101
+"
+makedepends="devicepkg-dev"
+subpackages="
+	$pkgname-phosh:phosh
+	$pkgname-usb-network:usb_network
+"
+source="
+	90-device-google-raven.preset
+	90-s6sy761.rules
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	phoc.ini
+	phosh-osk-raven.gschema.override
+	raven-usb-network
+	raven-usb-network.service
+"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+
+	# Pin the s6sy761 touchscreen controller out of runtime suspend so the
+	# one-shot SENSE_ON command is not lost to a sleeping chip (see rule file).
+	install -Dm644 "$srcdir"/90-s6sy761.rules \
+		"$pkgdir"/usr/lib/udev/rules.d/90-s6sy761.rules
+}
+
+phosh() {
+	install_if="$pkgname=$pkgver-r$pkgrel postmarketos-ui-phosh"
+	install -Dm644 "$srcdir"/phoc.ini "$subpkgdir"/etc/phosh/phoc.ini
+	install -Dm644 "$srcdir"/phosh-osk-raven.gschema.override \
+		"$subpkgdir"/usr/share/glib-2.0/schemas/90-phosh-osk-raven.gschema.override
+}
+
+usb_network() {
+	pkgdesc="USB network recovery helper for Google Pixel 6 Pro"
+	depends="postmarketos-usb-moded-systemd"
+	install_if="$pkgname=$pkgver-r$pkgrel postmarketos-usb-moded-systemd"
+
+	install -Dm644 "$srcdir"/raven-usb-network.service \
+		"$subpkgdir"/usr/lib/systemd/system/raven-usb-network.service
+	install -Dm755 "$srcdir"/raven-usb-network \
+		"$subpkgdir"/usr/bin/raven-usb-network
+	install -Dm644 "$srcdir"/90-device-google-raven.preset \
+		"$subpkgdir"/usr/lib/systemd/system-preset/90-device-google-raven.preset
+}
+
+sha512sums="
+e05659b0760cbd9c03136bdcd7e867a20ee3aaf8b8547ce3784a2a70f0d9af8c7ce8798701096986f4025c250fdd2c97788210e5cb6beb69d2d9a9e8dd1e1317  90-device-google-raven.preset
+99cfa756bdb4b1903cb8b082f24c20ac1ba0440f2c9e4d9b3a614c14d6381bf432bd65328b32312f44a163a372ee1298458b49f043ef8c016d88609bbca8454b  90-s6sy761.rules
+f420a5fcb1607314dea88cce56816de10c4c8b60a3a95e4ba20107047a5c6d161906ca0c560f30f9cce44562f004c7044b1948215eae1fb2935ed3c37a9c9b7d  deviceinfo
+9ed1246237067259c1e533bbbda28de56836a8ebe2fe9dc079f038552062be6b7daf9e2f46261d293d7eb58fa2d3d52d516f98c309f6adcd01d910a0e436cfcf  kernel-cmdline.conf
+c5b3c439c6dff6104167456da6af4b63658037cc3c10a4671faa13043db0941ab37830c5abd14ef9854b9cc36ab8c8e57244641b4a559db9f15d04a03c268365  modules-initfs
+ddc2abdd851e65b405df11009d072f778097448fa8e93f081ccf750692c30ca8c8c04cf914864fa1ebd4f8850827cacbab1e92a2ee4b4ac20b43b71b1927e59f  phoc.ini
+6a48ef8b34319fd10396256f0cfedf9b205ca878e6259cf510a5619d6faa7f088cafd41210bc5f89d34af8351a82b4cf786905050c9b00be076d2092c0f6cf79  phosh-osk-raven.gschema.override
+25348d2196b2cfd22e22b3fdd26ea7e2f2f1a72eb5d6a22255b756a28a73d8367202b49905fe8412accbfd898bd43a36f5b4fc87c904a0a74c29d33b79ebc477  raven-usb-network
+6089b37495828c627a6bbc4e15a7f95b18693510c93543f75dc95f4b98805fdf5e84f0a63de1a98458834fc8b40440561f8fe7d1cfdb6331239bbfce1cced583  raven-usb-network.service
+"

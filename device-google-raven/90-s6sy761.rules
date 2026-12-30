@@ -1,0 +1,11 @@
+# Keep the s6sy761 touchscreen controller out of runtime suspend.
+#
+# The s6sy761 driver enables runtime PM after probe but never calls
+# pm_runtime_get_sync() on its SPI transfer path, so the chip can drop
+# into APP_SLEEP. The one-shot SENSE_ON command (sent when the first
+# client opens the input device) is then lost and the controller never
+# raises its IRQ again (touch appears completely dead).
+#
+# Pinning power/control to "on" keeps the chip in APP_NORMAL so the
+# first SENSE_ON is received and touches work.
+SUBSYSTEM=="spi", DRIVER=="s6sy761", ATTR{power/control}="on"
